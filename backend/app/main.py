@@ -64,16 +64,25 @@ from .serializers import (
 )
 
 settings = get_settings()
+_db_initialized = False
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
+async def ensure_initialized() -> None:
+    global _db_initialized
+    if _db_initialized:
+        return
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
         await seed_demo_data(db, force_reset=False)
+        _db_initialized = True
     finally:
         db.close()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await ensure_initialized()
     yield
 
 
@@ -83,6 +92,13 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def serverless_init_middleware(request: Request, call_next):
+    if not _db_initialized:
+        await ensure_initialized()
+    return await call_next(request)
 
 app.add_middleware(
     CORSMiddleware,
