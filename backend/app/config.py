@@ -4,10 +4,17 @@ from pathlib import Path
 from pydantic_settings import BaseSettings
 
 
+IS_VERCEL = bool(os.getenv("VERCEL"))
 BASE_DIR = Path(__file__).resolve().parent.parent
-UPLOAD_DIR = BASE_DIR / "uploads"
+UPLOAD_DIR = Path("/tmp/findit_uploads") if IS_VERCEL else (BASE_DIR / "uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 (UPLOAD_DIR / "demo").mkdir(parents=True, exist_ok=True)
+
+DEFAULT_DB_URL = (
+    "sqlite:////tmp/findit_ai.db"
+    if IS_VERCEL
+    else f"sqlite:///{(BASE_DIR / 'findit_ai.db').as_posix()}"
+)
 
 
 class Settings(BaseSettings):
@@ -16,7 +23,7 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "findit-ai-hackathon-dev-secret-key-2026-change-in-prod"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
-    DATABASE_URL: str = f"sqlite:///{(BASE_DIR / 'findit_ai.db').as_posix()}"
+    DATABASE_URL: str = DEFAULT_DB_URL
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"
     GEMINI_EMBEDDING_MODEL: str = "text-embedding-004"
