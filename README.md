@@ -1,38 +1,78 @@
 # FindIt AI — Intelligent Agentic Lost & Found Platform
 
-FindIt AI is a full-stack, AI-powered, multi-agent Lost & Found platform that automates item analysis, multi-modal matching, zero-leak ownership verification, notifications, and safe recovery coordination.
+FindIt AI is a full-stack Lost & Found application that helps connect people who have lost items with people who have found them. It combines image and text analysis, location and time signals, candidate matching, private ownership verification, and guided recovery coordination.
 
----
+The project includes a React + Vite frontend, a FastAPI backend, SQLAlchemy persistence, and a five-agent workflow orchestrated by the backend.
 
-## Key Features
+## Highlights
 
-- **Multi-Modal AI Matching Engine** (`backend/app/ai_engine.py`):
-  - **Image Similarity (30%)**: RGB color histogram cosine similarity, 8×8 perceptual average hashing (`ahash`), and dominant color extraction (or Gemini Vision multimodal analysis when `GEMINI_API_KEY` is configured).
-  - **Description Similarity (30%)**: Semantic synonym-normalized embeddings & attribute overlap (or Gemini `text-embedding-004`).
-  - **Location Compatibility (20%)**: Haversine geographical distance decay.
-  - **Timestamp Compatibility (10%)**: Lost-to-found chronological plausibility scoring.
-  - **Category Match (10%)**: Exact and related-category graph scoring.
-  - **Classifications**: Strong Match (`85–100%`), Possible Match (`65–84%`), Low Confidence (`< 65%`).
-- **5-Agent Autonomous Workflow** (`backend/app/orchestrator.py`):
-  1. `ReportAnalysisAgent`
-  2. `MatchingAgent`
-  3. `OwnershipVerificationAgent`
-  4. `NotificationAgent`
-  5. `RecoveryCoordinationAgent`
-- **Zero-Leak Ownership Verification**:
-  - Generates 3–5 challenge questions strictly from the owner's private `identifying_characteristics` and never from publicly visible found-item attributes.
-  - Flags suspicious/inconsistent answers and escalates uncertain cases to administrator review.
-- **Clearly-Labelled Local Simulation Mode**:
-  - Works out of the box with zero paid API keys. When `GEMINI_API_KEY` is unset, the UI and API explicitly label all inference as `Local Simulation Mode`.
-- **Hackathon Live Demo Console** (`/demo`):
-  - Preloaded with 6 lost items, 6 found items, generated item images, multi-tier matches, notifications, an escalated suspicious claim, and a recovered passport record.
-  - Includes a **10-Step Black Laptop Bag Live Scenario** runner and 1-click persona switcher (Owner, Finder, Admin).
+- **Multi-signal matching:** combines image similarity, description similarity, geographic distance, time compatibility, and category compatibility.
+- **Weighted matching score:** Image (30%), Description (30%), Location (20%), Time (10%), and Category (10%).
+- **Image analysis:** local image features include dominant-color extraction, a 24-bin RGB histogram, and an 8×8 perceptual average hash.
+- **Text analysis:** synonym normalization and locally computed text features support matching in simulation mode.
+- **Optional Gemini integration:** configure `GEMINI_API_KEY` to enable the Gemini-powered analysis paths supported by the application.
+- **Five-agent workflow:** report analysis, matching, ownership verification, notifications, and recovery coordination.
+- **Private ownership verification:** generates challenge questions from owner-only identifying details; uncertain or suspicious cases can be escalated for administrator review.
+- **Recovery coordination:** supports handover scheduling, a relay-style message flow, handover PINs, and recovery status tracking.
+- **Local Simulation Mode:** the application can be explored without a paid API key; the UI and API identify this mode explicitly.
+- **Demo console:** includes seeded sample records, demo personas, and a guided 10-step Black Laptop Bag scenario.
 
----
+## How matching works
 
-## Project Structure
+The matching engine evaluates five signals and combines them into an overall score:
+
+| Signal | Weight | What it considers |
+| --- | ---: | --- |
+| Image | 30% | Color histogram, perceptual hash, and image attributes |
+| Description | 30% | Normalized terms and extracted attributes |
+| Location | 20% | Geographic distance using the Haversine formula |
+| Time | 10% | Chronological compatibility of lost and found reports |
+| Category | 10% | Exact and related category compatibility |
+
+The application classifies candidate matches as Strong Match (85–100%), Possible Match (65–84%), or Low Confidence (below 65%). A match is a candidate—not proof of ownership. The ownership-verification workflow is a separate step.
+
+## Agent workflow
+
+1. **ReportAnalysisAgent** — extracts report attributes and image/text features.
+2. **MatchingAgent** — compares a report with active reports of the opposite type and records candidate matches.
+3. **OwnershipVerificationAgent** — creates private challenge questions and evaluates submitted answers.
+4. **NotificationAgent** — creates notifications for relevant match events.
+5. **RecoveryCoordinationAgent** — coordinates the handover and recovery lifecycle.
+
+The backend's `AgentOrchestrator` coordinates these steps. See [ARCHITECTURE.md](ARCHITECTURE.md) for the workflow and data model details.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[React + Vite frontend] -->|REST API / JWT| B[FastAPI backend]
+    B --> C[AgentOrchestrator]
+    C --> D[Report analysis]
+    D --> E[Candidate matching]
+    E --> F[Notifications]
+    E --> G[Ownership verification]
+    G --> H[Recovery coordination]
+    B --> I[(SQLAlchemy database)]
+    C --> J[Local analysis or optional Gemini]
+```
+
+## Tech stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React 18, Vite, React Router |
+| UI | Tailwind CSS, Framer Motion, lucide-react |
+| Backend | Python, FastAPI, Pydantic |
+| Persistence | SQLAlchemy 2.0, SQLite by default, PostgreSQL supported through `DATABASE_URL` |
+| Image processing | Pillow |
+| Authentication | JWT, PBKDF2 password hashing |
+| AI integration | Local simulation and optional Google Gemini API |
+| Testing | pytest, FastAPI TestClient |
+
+## Repository structure
 
 ```text
+.
 ├── .env.example
 ├── README.md
 ├── ARCHITECTURE.md
@@ -40,73 +80,124 @@ FindIt AI is a full-stack, AI-powered, multi-agent Lost & Found platform that au
 ├── backend/
 │   ├── requirements.txt
 │   ├── app/
-│   │   ├── main.py           # FastAPI routes & lifecycle
-│   │   ├── config.py         # Environment settings
-│   │   ├── database.py       # SQLAlchemy engine & session (SQLite default / PostgreSQL ready)
-│   │   ├── models.py         # 10 relational database models
-│   │   ├── schemas.py        # Pydantic validation schemas
-│   │   ├── security.py       # PBKDF2 hashing, JWT auth, rate limiting, upload validation
-│   │   ├── ai_engine.py      # Gemini API + Local Simulation AI Engine
-│   │   ├── orchestrator.py   # Centralized 5-Agent Orchestrator
-│   │   ├── serializers.py    # Privacy-preserving DTO serializers
-│   │   └── demo_seed.py      # Realistic sample data & Pillow demo photo generator
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   ├── models.py
+│   │   ├── schemas.py
+│   │   ├── security.py
+│   │   ├── ai_engine.py
+│   │   ├── orchestrator.py
+│   │   ├── serializers.py
+│   │   └── demo_seed.py
 │   └── tests/
 │       └── test_end_to_end.py
 └── frontend/
     ├── package.json
-    ├── tailwind.config.js
-    ├── vite.config.js
     └── src/
-        ├── api.js
-        ├── App.jsx
-        ├── context/AuthContext.jsx
-        ├── components/
-        └── pages/
 ```
 
----
+## Run locally
 
-## Local Installation & Running
+### Prerequisites
 
-### 1. Environment Configuration
-Copy `.env.example` to `backend/.env` (optional — defaults work out-of-the-box for local demo):
+- Python 3.10+
+- Node.js and npm
+- Git
+
+### 1. Clone the repository
+
 ```bash
-cp .env.example backend/.env
+git clone https://github.com/abhignavemireddy20-stack/Findit.git
+cd Findit
 ```
-- Leave `GEMINI_API_KEY` blank to run in `Local Simulation Mode`, or add a Google Gemini API key to enable live Gemini inference.
-- `DATABASE_URL` defaults to local SQLite (`sqlite:///./findit_ai.db`). Set a PostgreSQL URL (e.g., `postgresql://postgres:postgres@localhost:5432/findit_ai`) to use PostgreSQL.
 
-### 2. Start Backend (FastAPI)
-```bash
+### 2. Configure the backend
+
+The project includes `.env.example`. Copy it to `backend/.env` if you want to customize the configuration. The default local database is SQLite.
+
+**Windows PowerShell**
+```powershell
 cd backend
 python -m venv .venv
-# Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+```
+
+**macOS / Linux**
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+To use Gemini-powered analysis, set `GEMINI_API_KEY` in the backend environment. Leave it unset to use the clearly labelled Local Simulation Mode.
+
+Start the API from the `backend/` directory:
+
+```bash
 uvicorn app.main:app --reload --port 8000
 ```
-Interactive OpenAPI docs will be available at `http://localhost:8000/docs`.
 
-### 3. Start Frontend (React + Vite)
-In a new terminal:
+- API: http://localhost:8000
+- Interactive API documentation: http://localhost:8000/docs
+
+### 3. Start the frontend
+
+Open a second terminal:
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Open `http://localhost:5173` in your browser and click **Try Live Demo**.
 
-### 4. Demo Accounts
-| Persona | Email | Password | Role |
-|---|---|---|---|
-| Maya Chen (Owner) | `maya@findit.ai` | `Demo123!` | `user` |
-| Liam Patel (Finder) | `liam@findit.ai` | `Demo123!` | `user` |
-| Dr. Elena Vance (Admin) | `admin@findit.ai` | `Admin123!` | `admin` |
+Open the Vite URL shown in the terminal (typically http://localhost:5173).
+
+### 4. Demo accounts
+
+| Persona | Email | Password |
+| --- | --- | --- |
+| Owner | `maya@findit.ai` | `Demo123!` |
+| Finder | `liam@findit.ai` | `Demo123!` |
+| Admin | `admin@findit.ai` | `Admin123!` |
+
+Use demo credentials only with the local demo dataset. Do not reuse them for real accounts.
+
+## Run tests
+
+From the `backend/` directory, with the virtual environment activated:
+
+```bash
+python -m pytest tests/test_end_to_end.py -v
+```
+
+The end-to-end tests cover health/demo seeding, authentication and privacy isolation, the lost-to-found matching and recovery flow, and the demo scenario with admin access.
+
+## API documentation
+
+The backend exposes REST endpoints for authentication, uploads, lost and found reports, candidate matches, ownership verification, notifications, recovery coordination, analytics, and admin operations.
+
+- [API documentation](API_DOCS.md)
+- [System architecture](ARCHITECTURE.md)
+- Interactive Swagger UI when running locally: http://localhost:8000/docs
+
+## Security and privacy notes
+
+- Private identifying characteristics are not exposed in public lost-item responses.
+- Expected verification answers are not included in public question responses.
+- Phone numbers are masked in relevant public-facing data.
+- Uploaded images are type/size checked and verified with Pillow.
+- Authentication and upload routes include rate limiting.
+- Keep API keys, database credentials, and secrets out of Git.
+
+## Future improvements
+
+- Add current UI screenshots and a short end-to-end demo recording.
+- Add CI to run backend tests and frontend production builds on every pull request.
+- Document a public hosted demo if/when one is available.
 
 ---
 
-## Running Tests
-```bash
-cd backend
-.\.venv\Scripts\python.exe -m pytest tests/test_end_to_end.py -v
-```
+Built as a full-stack project exploring matching algorithms, API design, authentication, privacy-aware workflows, and agent orchestration.
