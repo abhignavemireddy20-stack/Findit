@@ -1,5 +1,7 @@
 # FindIt AI — Intelligent Agentic Lost & Found Platform
 
+[![CI](https://github.com/abhignavemireddy20-stack/Findit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abhignavemireddy20-stack/Findit/actions/workflows/ci.yml)
+
 FindIt AI is a full-stack Lost & Found application that helps connect people who have lost items with people who have found them. It combines image and text analysis, location and time signals, candidate matching, private ownership verification, and guided recovery coordination.
 
 The project includes a React + Vite frontend, a FastAPI backend, SQLAlchemy persistence, and a five-agent workflow orchestrated by the backend.
@@ -192,11 +194,11 @@ The backend exposes REST endpoints for authentication, uploads, lost and found r
 - Authentication and upload routes include rate limiting.
 - Keep API keys, database credentials, and secrets out of Git.
 
-## Future improvements
+## Quality checks and contribution
 
-- Add current UI screenshots and a short end-to-end demo recording.
-- Add CI to run backend tests and frontend production builds on every pull request.
-- Document a public hosted demo if/when one is available.
+- GitHub Actions runs the backend pytest suite and frontend production build on pushes to `main` and pull requests targeting `main`.
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for development checks and pull request guidelines.
+- UI screenshots and a short end-to-end demo recording are still to be added; no placeholder images are used.
 
 ---
 
