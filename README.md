@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/abhignavemireddy20-stack/Findit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abhignavemireddy20-stack/Findit/actions/workflows/ci.yml)
 
-FindIt AI is a full-stack Lost & Found application that helps connect people who have lost items with people who have found them. It combines image and text analysis, location and time signals, candidate matching, private ownership verification, and guided recovery coordination.
+AI-powered Lost & Found platform using multi-agent workflows, image and text matching, ownership verification, and recovery coordination.
 
 The project includes a React + Vite frontend, a FastAPI backend, SQLAlchemy persistence, and a five-agent workflow orchestrated by the backend.
 
